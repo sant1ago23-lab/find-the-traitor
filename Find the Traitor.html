@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Find the Traitor</title>
+<meta name="claude:search" content="A tap-only 3D social deduction game. You sit at a table in first person with AI suspects, question them, read clues in a notebook and vote out the traitor. Four levels, English and Russian. Similar to Mafia or Among Us style mystery games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#07080c;--fg:#ececf4;--ac:#e8b04a;--pn:#161a26ee;--ln:#2d3348;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow:hidden;user-select:none}
+[hidden]{display:none!important}
+button{font:inherit;color:var(--fg);background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;min-height:44px}
+button.go{background:var(--ac);color:#111;font-weight:700;border:0}
+#top{position:fixed;left:0;right:0;top:0;z-index:9;display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;background:linear-gradient(#000c,#0000);font-size:13px}
+#hud{flex:1}#tn{width:70px;height:8px;background:#333;border-radius:4px;overflow:hidden}#tf{display:block;height:100%;width:0;background:#e5484d;transition:width .5s}
+#lg{min-height:36px;padding:4px 10px}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:8px 8px calc(env(safe-area-inset-bottom,0px) + 8px);background:linear-gradient(#0000,#000d 30%);display:grid;gap:6px}
+#qs,#act{display:grid;grid-template-columns:1fr 1fr;gap:6px}#act{grid-template-columns:repeat(4,1fr)}#act button{font-size:12px;padding:8px 2px}
+#qs button{font-size:12px;line-height:1.2;min-height:46px;padding:6px}
+#meter{display:flex;gap:6px;align-items:center;font-size:12px}#mb{flex:1;height:12px;border-radius:6px;background:linear-gradient(90deg,#3fae5a,#e3c23a,#e5484d);position:relative}#mk{position:absolute;top:-3px;width:6px;height:18px;background:#fff;border-radius:3px;box-shadow:0 0 4px #000;transform:translateX(-50%);transition:left .5s}#wy{font-size:11px;opacity:.9;text-align:center;line-height:1.3}#ml{min-width:92px;text-align:right;font-weight:700}button:disabled{opacity:.4}button:active{transform:scale(.94);background:var(--ac);color:#111}button.on{background:var(--ac);color:#111;font-weight:700}
+#chips{display:flex;gap:6px;overflow-x:auto}#chips button{flex:1;min-height:38px;padding:4px 6px;font-size:13px;white-space:nowrap}
+#info{display:flex;gap:8px;align-items:center;font-size:13px;min-height:24px}#qbadge{background:#2a6df4;border-radius:12px;padding:3px 10px;font-weight:700;white-space:nowrap}#qbadge.w{background:#d98a00}#qbadge.z{background:#b3302f}#hint{flex:1;text-align:right;text-shadow:0 1px 4px #000}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translateX(-50%);z-index:12;background:var(--ac);color:#111;font-weight:600;font-size:14px;padding:9px 14px;border-radius:14px;max-width:88%;text-align:center;pointer-events:none;box-shadow:0 4px 14px #000a}
+#ov ol{text-align:left;max-width:420px;margin:0;padding-left:20px;font-size:14px;line-height:1.45}#ov li{margin-bottom:5px}
+.pn{position:fixed;z-index:4;background:var(--pn);}
+#nb{left:8px;right:8px;top:48px;bottom:150px;overflow:auto;border:1px solid var(--ln);border-radius:14px;padding:10px;font-size:14px;z-index:7;user-select:text}
+#nb div{padding:5px 0;border-bottom:1px solid var(--ln)}#nb .c{color:#ff8a8a}#nb .k{color:var(--ac)}
+#ov{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:60px 18px 18px;text-align:center;z-index:8;overflow:auto;background:#07080cf2}
+#ov h1{font-size:30px;margin:0}#ov h2{margin:0}#ov p{margin:0;max-width:420px}
+#load{pointer-events:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:9;background:#000b;padding:10px 16px;border-radius:12px;font-size:14px}
+.lb{position:fixed;transform:translate(-50%,-100%);text-align:center;font-size:12px;pointer-events:none;width:150px;z-index:2}
+.lb b{background:#000a;padding:2px 7px;border-radius:9px;font-weight:600}
+.lb span{display:block;background:#fff;color:#111;border-radius:10px;padding:4px 7px;margin-bottom:3px;line-height:1.25}
+</style></head><body>
+<div id="top"><span id="hud"></span><div id="tn"><i id="tf"></i></div><button id="bh" style="min-height:36px;padding:4px 12px">?</button><button id="lg">RU</button></div>
+<div id="lab"></div><div id="toast" hidden></div>
+<div id="bar"><div id="info"><span id="qbadge"></span><span id="hint"></span></div><div id="meter" hidden><b id="mn"></b><span>😌</span><div id="mb"><i id="mk"></i></div><span>🤬</span><span id="ml"></span></div><div id="wy" hidden></div><div id="chips"></div><div id="qs"></div><div id="act"><button id="bf"></button><button id="bn"></button><button id="bx"></button><button id="bv"></button></div></div>
+<div id="nb" class="pn" hidden></div><div id="load" hidden></div><div id="ov" class="pn"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const NM={en:['Anna','Max','Leo','Mia','Ivan'],ru:['Анна','Макс','Лев','Мия','Иван']};
+const RP={en:['in the library','in the kitchen','in the garden','in the cellar','on the roof','in the gym','in the vault'],ru:['в библиотеке','на кухне','в саду','в подвале','на крыше','в спортзале','в хранилище']},RE=RP.en;
+const CE=['red','blue','green','yellow','purple'],DOT=['🔴','🔵','🟢','🟡','🟣'],COL=[0xd64545,0x3f7be0,0x3fae5a,0xe3c23a,0x9a55d6],EM={nervous:'😰',arrogant:'😏',friendly:'🙂',quiet:'😐'};
+const QEN=['Where were you?','Who do you trust?','What did you see?','Why are you so tense?'];
+const L={en:{title:'Find the Traitor',sub:'One of them stole the diamond. Look, question, deduce.',tip:'Drag to look around. Tap a suspect to select.',play:'Play',lv:'Level',rd:'Round',qs:'Questions',q:QEN,cf:'⚔️ Confront',nb:'📓 Notes',vt:'🗳️ Vote',nx:'Next ▶',pickQ:'Tap a suspect to ask',pickF:'Tap two suspects',pickV:'Select a suspect, then tap Vote',hint1:'Ask questions or go to the next round',sel:'Selected: ',think:'Suspects are thinking…',win:'You found the traitor!',lose:'Wrong person. The traitor got away.',was:'The traitor was ',nl:'Next level ▶',rt:'Retry',again:'Play again',cl:'Close',conf:'Conflict: {a} and {b} both claim they were {r}.',ch:'{a} changed their story.',clue:'{a} saw someone in a {c} coat near the vault.',frm:'{a} claims they saw a {c} coat near the vault.',ex:'Truly: ',fin:'All 4 levels solved! ',sc:'Score',traitor:'traitor',innocent:'innocent',nbt:'Notebook',off:'(offline lines)',hw:'How to play',c0:'Calm',c1:'Uneasy',c2:'Irritated',c3:'Furious',selfirst:'Pick a suspect first (tap them or their name button)',qleft:'Questions left: {n}',noq:'No questions left! Tap Next ▶ (or Vote in round 3)',wait:'Wait, suspects are talking…',askm:'Ask “{q}” — now tap a suspect',cfm:'Confront: tap two suspects',novote:'Voting opens in round 3. Tap Next ▶',lastr:'Last round: select a suspect, then tap Vote',rstart:'Round {r}: you have {n} question(s)',how:['🎯 One suspect is the traitor who stole the diamond. Find them and vote them out.','👀 Drag the screen to look around. Tap a suspect (or their name button) to select them.','❓ Each round you get 3 questions. Tap a suspect, then pick one of the questions built from what they said before. ⚔️ Confront also uses 1 question.','🧠 Innocents tell the truth, the traitor lies. Open 📓 Notes to see statements, conflicts and clues. Coat colors match the colored dots.','🌡️ The meter shows how calm or irritated the selected suspect is. Pressure irritates everyone, but liars tend to snap faster.','▶ Tap Next for the next round. In round 3, select a suspect and tap 🗳️ Vote.']},
+ru:{title:'Найди предателя',sub:'Один из них украл алмаз. Смотри, спрашивай, думай.',tip:'Тяни, чтобы осмотреться. Нажми на подозреваемого.',play:'Играть',lv:'Уровень',rd:'Раунд',qs:'Вопросы',q:['Где ты был(а)?','Кому ты доверяешь?','Что ты видел(а)?','Почему ты так напряжён(а)?'],cf:'⚔️ Столкнуть',nb:'📓 Блокнот',vt:'🗳️ Голос',nx:'Дальше ▶',pickQ:'Нажми на подозреваемого',pickF:'Нажми на двоих',pickV:'Выбери подозреваемого и нажми «Голос»',hint1:'Задай вопросы или переходи дальше',sel:'Выбран: ',think:'Подозреваемые думают…',win:'Ты нашёл предателя!',lose:'Не тот. Предатель ушёл.',was:'Предатель: ',nl:'Следующий уровень ▶',rt:'Ещё раз',again:'Играть снова',cl:'Закрыть',conf:'Конфликт: {a} и {b} оба говорят, что были {r}.',ch:'{a} изменил(а) показания.',clue:'{a} видел(а) кого-то в {c} пальто у хранилища.',frm:'{a} говорит, что видел(а) {c} пальто у хранилища.',ex:'Реально: ',fin:'Все 4 уровня пройдены! ',sc:'Счёт',traitor:'предатель',innocent:'невиновен',nbt:'Блокнот',off:'(офлайн-реплики)',hw:'Как играть',c0:'Спокоен',c1:'Напряжён',c2:'Раздражён',c3:'В ярости',selfirst:'Сначала выбери подозреваемого (нажми на него или на кнопку с именем)',qleft:'Осталось вопросов: {n}',noq:'Вопросов нет! Нажми «Дальше» (или «Голос» в 3 раунде)',wait:'Подожди, подозреваемые говорят…',askm:'Вопрос «{q}» — теперь нажми на подозреваемого',cfm:'Столкнуть: нажми на двоих',novote:'Голосование откроется в 3 раунде. Нажми «Дальше»',lastr:'Последний раунд: выбери подозреваемого и нажми «Голос»',rstart:'Раунд {r}: у тебя вопросов — {n}',how:['🎯 Один из подозреваемых — предатель, укравший алмаз. Найди его и проголосуй.','👀 Тяни экран, чтобы осмотреться. Нажми на подозреваемого (или на кнопку с именем), чтобы выбрать.','❓ В каждом раунде 3 вопроса. Выбери подозреваемого и задай вопрос, составленный из его прошлых слов. ⚔️ «Столкнуть» тоже тратит 1 вопрос.','🧠 Невиновные говорят правду, предатель лжёт. В 📓 Блокноте — показания, конфликты и улики. Цвета пальто совпадают с цветными точками.','🌡️ Шкала показывает, насколько спокоен или раздражён выбранный подозреваемый. Давление злит всех, но лжецы срываются быстрее.','▶ «Дальше» — следующий раунд. В 3 раунде выбери подозреваемого и нажми 🗳️ «Голос».']}};
+const $=id=>document.getElementById(id),t=k=>L[lang][k],fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]),nm=s=>NM[lang][s.ni],dot=i=>DOT[S[i].ci];
+const sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const h=(tag,txt,fn)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;return e};
+let table=[],lang='en',lvl=1,score=0,S=[],round=0,qLeft=0,sel=-1,mode=null,pick=[],tens=0,bz=false,samp=null,tr=0,wit=0,dec=-1,fr=0,free=[],inn=[],logs=[],seen={},sg=null,yaw=0,pitch=-.1,tyaw=null,offline=false;
+// ---------- 3D ----------
+const ren=new THREE.WebGLRenderer({antialias:true}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,1,.1,50),cv=ren.domElement;
+ren.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(cv);cv.style.cssText='position:fixed;inset:0;touch-action:none';
+sc.background=new THREE.Color(0x07080c);sc.fog=new THREE.Fog(0x07080c,4,12);cam.rotation.order='YXZ';cam.position.set(0,1.5,2.0);
+sc.add(new THREE.AmbientLight(0x6670a0,.5));
+const lamp=new THREE.PointLight(0xffd9a0,1.3,14);lamp.position.set(0,3.2,0);sc.add(lamp);
+const mk=(g,c,x=0,y=0,z=0)=>{const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.85}));m.position.set(x,y,z);return m};
+const fl=mk(new THREE.CircleGeometry(9,32),0x1a1b24);fl.rotation.x=-Math.PI/2;
+const wl=mk(new THREE.CylinderGeometry(9,9,6,32,1,true),0x20222e,0,3);wl.material.side=THREE.BackSide;
+const beam=new THREE.Mesh(new THREE.ConeGeometry(1.8,3,24,1,true),new THREE.MeshBasicMaterial({color:0xffe0a0,transparent:true,opacity:.07,side:THREE.DoubleSide}));beam.position.y=1.7;
+sc.add(fl,wl,beam,mk(new THREE.CylinderGeometry(1.5,1.5,.1,32),0x5a3a22,0,.92,0),mk(new THREE.CylinderGeometry(.15,.3,.9,12),0x3a2616,0,.45,0));
+const SKIN=[0xf0c8a0,0xd9a273,0xf5d0b0,0xc68a5e,0xe8b890],HAIR=[0x5a3a1e,0x151515,0x3a2a1a,0xe0c070,0x8a8a8a];
+function build(){
+ if(sg)sc.remove(sg);sg=new THREE.Group();sc.add(sg);$('lab').innerHTML='';
+ S.forEach((s,i)=>{const a=2*Math.PI*(i+1)/(S.length+1),g=new THREE.Group(),sk=SKIN[s.ni],hc=HAIR[s.ni],cc=COL[s.ci],ball=(r,c,x,y,z)=>mk(new THREE.SphereGeometry(r,12,10),c,x,y,z);
+  g.position.set(Math.sin(a)*2.1,0,Math.cos(a)*2.1);g.rotation.y=a+Math.PI;g.userData.i=i;
+  const body=new THREE.Group();body.position.y=.5;
+  body.add(mk(new THREE.CylinderGeometry(.3,.4,.8,14),cc,0,.4,0),mk(new THREE.BoxGeometry(.15,.36,.05),0xf2f2f2,0,.55,.33),ball(.14,cc,-.34,.78,0),ball(.14,cc,.34,.78,0),mk(new THREE.CylinderGeometry(.07,.08,.16,8),sk,0,.9,0));
+  [-1,1].forEach(x=>{const arm=mk(new THREE.CylinderGeometry(.065,.06,.62,8),cc,x*.36,.64,.28);arm.rotation.x=-1.1;body.add(arm,ball(.07,sk,x*.34,.5,.56))});
+  const hg=new THREE.Group();hg.position.y=1.18;const skull=ball(.25,sk,0,0,0);skull.scale.y=1.12;
+  const eye=x=>[ball(.05,0xffffff,x,.05,.21),ball(.026,0x111111,x,.05,.248)],brow=x=>mk(new THREE.BoxGeometry(.09,.016,.02),hc,x,.125,.23);
+  const mouth=mk(new THREE.BoxGeometry(.11,.025,.02),0x8a2a2a,0,-.1,.238),nose=mk(new THREE.ConeGeometry(.04,.1,6),sk,0,-.02,.26);nose.rotation.x=Math.PI/2;
+  const cap=mk(new THREE.SphereGeometry(.265,16,10,0,6.29,0,1.45),hc,0,.04,-.01);
+  hg.add(skull,...eye(-.09),...eye(.09),brow(-.09),brow(.09),nose,mouth,cap,ball(.05,sk,-.25,0,0),ball(.05,sk,.25,0,0));
+  if(s.ni==0||s.ni==3)hg.add(mk(new THREE.BoxGeometry(.54,.6,.16),hc,0,-.14,-.17),mk(new THREE.BoxGeometry(.06,.45,.2),hc,-.26,-.1,-.03),mk(new THREE.BoxGeometry(.06,.45,.2),hc,.26,-.1,-.03));
+  if(s.ni==4)hg.add(mk(new THREE.BoxGeometry(.22,.11,.1),hc,0,-.16,.17));
+  if(s.ni==2){[-.09,.09].forEach(x=>hg.add(mk(new THREE.TorusGeometry(.06,.01,6,16),0x111111,x,.05,.255)));hg.add(mk(new THREE.BoxGeometry(.06,.012,.012),0x111111,0,.06,.255))}
+  body.add(hg);
+  const mark=mk(new THREE.ConeGeometry(.1,.22,8),0xffcc33,0,2.35,0);mark.rotation.x=Math.PI;mark.material=new THREE.MeshBasicMaterial({color:0xffcc33});mark.visible=false;
+  g.add(mk(new THREE.BoxGeometry(.8,.08,.8),0x2a2a33,0,.5,0),mk(new THREE.BoxGeometry(.8,.8,.08),0x2a2a33,0,.95,-.42),body,mark);sg.add(g);
+  const lb=h('div');lb.className='lb';lb.append(h('span'),h('b'));$('lab').append(lb);lb.firstChild.hidden=true;
+  s.o={g,body,hg,mouth,mark};s.lab=lb;s.talk=0;s.mood=EM[s.pers]})}
+const T0=performance.now();
+function loop(ms){requestAnimationFrame(loop);const T=ms/1e3;
+ S.forEach((s,i)=>{const o=s.o;o.body.scale.y=1+.015*Math.sin(T*2+i);o.hg.rotation.y=.3*Math.sin(T*.6+i*2);o.body.rotation.z=(s.pers=='nervous'||s.irr>60)?(.01+s.irr/100*.05)*Math.sin(T*(12+s.irr/8)+i):0;o.body.rotation.x=s.pers=='arrogant'?-.12:0;
+  o.mouth.scale.y=s.talk>T?1+3*Math.abs(Math.sin(T*14)):1;o.mark.visible=sel==i;o.mark.rotation.y=T*2;
+  const v=new THREE.Vector3(o.g.position.x,2.15,o.g.position.z).project(cam);s.lab.style.display=v.z<1?'block':'none';s.lab.style.left=(v.x*.5+.5)*innerWidth+'px';s.lab.style.top=(-v.y*.5+.5)*innerHeight+'px';s.lab.lastChild.textContent=DOT[s.ci]+' '+nm(s)+' '+moodOf(s)});
+ lamp.intensity=tens>.6?(Math.sin(T*31)>.3?1.3:.3+Math.random()*.5):1.3;
+ if(tyaw!=null)yaw+=(tyaw-yaw)*.08;cam.fov+=((sel>=0?48:65)-cam.fov)*.08;cam.updateProjectionMatrix();cam.rotation.set(pitch,yaw,0);ren.render(sc,cam)}
+function rs(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight}addEventListener('resize',rs);rs();requestAnimationFrame(loop);
+let down=null,moved=0;
+cv.onpointerdown=e=>{down={x:e.clientX,y:e.clientY};moved=0};
+cv.onpointermove=e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down={x:e.clientX,y:e.clientY};moved+=Math.abs(dx)+Math.abs(dy);if(moved>8){tyaw=null;yaw=Math.max(-1.4,Math.min(1.4,yaw+dx*.005));pitch=Math.max(-.6,Math.min(.5,pitch+dy*.004))}};
+cv.onpointerup=e=>{if(down&&moved<8&&S.length){const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1),cam);const hit=r.intersectObjects(S.map(s=>s.o.g),true)[0];if(hit){let o=hit.object;while(o&&o.userData.i==null)o=o.parent;if(o)pickS(o.userData.i)}}down=null};
+// ---------- game ----------
+const NMA=['Анну','Макса','Льва','Мию','Ивана'],NMI=['Анной','Максом','Львом','Мией','Иваном'],NMD=['Анне','Максу','Льву','Мие','Ивану'],NMG=['Анны','Макса','Льва','Мии','Ивана'];
+const T2=(e,r)=>lang=='ru'?r:e,rp=r=>RP[lang][r],NA=k=>T2(nm(S[k]),NMA[S[k].ni]),NI=k=>T2(nm(S[k]),NMI[S[k].ni]),ND=k=>T2(nm(S[k]),NMD[S[k].ni]),NG=k=>T2(nm(S[k]),NMG[S[k].ni]);
+Object.assign(L.en,{cfx:'⚠️ {a}: “{c}” — {b} denies it. One of them is lying.',slip:'🚩 {a} changed their story: “{b}” → “{c}”. Innocents never do. This is the traitor!',cand:'Possible traitors',rule:'📌 Innocents ALWAYS tell the truth. If two suspects contradict each other, one of them is the traitor.',rh:'— Round {r} —',
+how:['🎯 One suspect is the traitor who stole the diamond. Find them and vote them out.','📌 Golden rule: innocents ALWAYS tell the truth and never change their story. If two suspects contradict each other, one of them is the traitor. The traitor is the one who appears in every contradiction.','👀 Drag the screen to look around. Tap a suspect (or their name button) to select them.','❓ Each round you get 3 questions. Select a suspect, then pick a question built from their earlier words. ⚔️ Confront also uses 1 question.','🌡️ The meter shows how calm or irritated a suspect is, and why. People get irritated when questioned, challenged, accused or contradicted, and cool down between rounds.','📓 Notes list every statement, contradiction and clue. Coat colors match the colored dots.','▶ Tap Next for the next round. In round 3, select a suspect and tap 🗳️ Vote.']});
+Object.assign(L.ru,{cfx:'⚠️ {a}: «{c}» — {b} это отрицает. Кто-то из них лжёт.',slip:'🚩 {a} изменил(а) показания: «{b}» → «{c}». Невиновные так не делают. Это предатель!',cand:'Возможные предатели',rule:'📌 Невиновные ВСЕГДА говорят правду. Если двое противоречат друг другу, один из них предатель.',rh:'— Раунд {r} —',
+how:['🎯 Один из подозреваемых — предатель, укравший алмаз. Найди его и проголосуй.','📌 Главное правило: невиновные ВСЕГДА говорят правду и не меняют показания. Если двое противоречат друг другу, один из них предатель. Предатель — тот, кто есть в каждом противоречии.','👀 Тяни экран, чтобы осмотреться. Нажми на подозреваемого (или на кнопку с именем), чтобы выбрать.','❓ В каждом раунде 3 вопроса. Выбери подозреваемого и задай вопрос, составленный из его прошлых слов. ⚔️ «Столкнуть» тоже тратит 1 вопрос.','🌡️ Шкала показывает, насколько спокоен или раздражён подозреваемый, и почему. Людей злят вопросы, давление, обвинения и опровержения; между раундами они остывают.','📓 В блокноте — показания, противоречия и улики. Цвета пальто совпадают с цветными точками.','▶ «Дальше» — следующий раунд. В 3 раунде выбери подозреваемого и нажми 🗳️ «Голос».']});
+const BASE={nervous:40,arrogant:35,friendly:10,quiet:18},MUL={nervous:1.4,arrogant:1.3,friendly:.7,quiet:.8};
+const WHY={en:{qst:'was questioned',chal:'was challenged on their words',named:'named in {a}’s words',den:'{a} contradicted their claim',acc:'accused by {a}',sup:'confirmed by {a}',conf:'confronted face to face',cool:'cooled down between rounds'},ru:{qst:'задали вопрос',chal:'слова поставили под сомнение',named:'упомянут в словах: {a}',den:'опроверг(ла) слова: {a}',acc:'обвинил(а): {a}',sup:'подтвердил(а) слова: {a}',conf:'столкнули лицом к лицу',cool:'остыл(а) между раундами'}};
+const PRE={en:{nervous:['Um… ','Well… ','I— '],arrogant:['Obviously. ','Simple. ','Listen. '],friendly:['Sure! ','Of course. ','Happy to help! '],quiet:['','… ','']},ru:{nervous:['Э-э… ','Ну… ','Хм… '],arrogant:['Очевидно. ','Проще простого. ','Слушайте. '],friendly:['Конечно! ','Разумеется. ','С радостью! '],quiet:['','… ','']}};
+const SUF={en:[['','',''],['',' Okay?',' Is that clear?'],[' Why do you keep asking me?',' I’m getting tired of this.',' Stop pressing me.'],[' ENOUGH!',' Leave me alone!',' You’re wasting my time!']],ru:[['','',''],['',' Ясно?',' Это понятно?'],[' Почему вы всё время спрашиваете?',' Я устал(а) от этого.',' Хватит давить.'],[' ХВАТИТ!',' Оставьте меня в покое!',' Вы тратите моё время!']]};
+const ALL=[...NM.en,...NM.ru,...NMA,...NMI,...NMD,...NMG,...RP.en,...RP.ru,...DOT];
+let qb=[],cf=[],cfk={},pend=[],slipped=false,tcnt=0,tgt=[];
+const moodOf=s=>s.irr<25?'😌':s.irr<50?'😐':s.irr<75?'😠':'🤬',irrK=s=>s.irr<25?0:s.irr<50?1:s.irr<75?2:3,irrLbl=s=>['calm','uneasy','irritated','furious'][irrK(s)];
+function irr(i,d,k,a){const s=S[i],nv=Math.max(0,Math.min(100,s.irr+Math.round(d>0?d*MUL[s.pers]*(i==dec?1.4:1):d))),v=nv-s.irr;if(!v)return;s.irr=nv;s.wh.unshift((v>0?'▲ +':'▼ ')+v+' · '+fmt(WHY[lang][k],{a}));s.wh=s.wh.slice(0,2)}
+function hint(x){$('hint').textContent=x||''}
+// ----- claims -----
+const locOf=i=>S[i].role=='traitor'?{...S[i].cl}:{k:'loc',room:S[i].room,w:S[i].with};
+function locTxt(P){const c=locOf(P);return c.w>=0?T2(`${rp(c.room)} with ${nm(S[c.w])}`,`${rp(c.room)} с ${NI(c.w)}`):T2(`${rp(c.room)}, alone`,`${rp(c.room)} в одиночестве`)}
+function sent(cl){switch(cl.k){
+ case'loc':return cl.w>=0?T2(`I was ${rp(cl.room)} with ${nm(S[cl.w])}.`,`Я был(а) ${rp(cl.room)} с ${NI(cl.w)}.`):T2(`I was ${rp(cl.room)}, alone.`,`Я был(а) ${rp(cl.room)} в одиночестве.`);
+ case'see':return T2(`I saw ${nm(S[cl.p])} ${rp(cl.room)}.`,`Я видел(а) ${NA(cl.p)} ${rp(cl.room)}.`);
+ case'none':return T2('I didn’t see anyone.','Я никого не видел(а).');
+ case'coat':return T2(`I saw someone in a ${cl.d} coat near the vault.`,`Я видел(а) кого-то в ${cl.d} пальто у хранилища.`);
+ default:return cl.p>=0?T2(`I suspect ${nm(S[cl.p])}.`,`Я подозреваю ${NA(cl.p)}.`):cl.p==-2?T2('I’d rather not say.','Предпочту промолчать.'):cl.pair?T2(`${nm(S[cl.pair[0]])} and ${nm(S[cl.pair[1]])} contradict each other, so one of them is lying.`,`${nm(S[cl.pair[0]])} и ${nm(S[cl.pair[1]])} противоречат друг другу, значит, один из них лжёт.`):T2('I have no idea who did it.','Понятия не имею, кто это сделал.')}}
+function seeOf(i,q){const s=S[i];if(s.role=='traitor'){if(q&&lvl>1)return[{k:'coat',c:fr,p:fr,d:DOT[S[fr].ci]}];const P=tgt[tcnt++%tgt.length];return[{k:'see',p:P,room:sh([0,1,2,3,4,5].filter(r=>r!=S[P].room))[0]}]}
+ const a=[s.with>=0?{k:'see',p:s.with,room:s.room}:{k:'none'}];if(i==wit)a.push({k:'coat',c:tr,p:tr,d:lvl==4?DOT[S[tr].ci]+' / '+DOT[S[fr].ci]:DOT[S[tr].ci],amb:lvl==4});return a}
+function opinOf(i){const s=S[i],x=cf.find(x=>x.a==i||x.b==i),p=x?(x.a==i?x.b:x.a):-1;
+ if(s.role=='traitor'){const a=[{k:'opin',p:x?p:wit}];if(lvl==2||lvl==4)a.push({k:'coat',c:fr,p:fr,d:DOT[S[fr].ci]});return a}
+ if(i==dec)return[{k:'opin',p:-2}];if(x)return[{k:'opin',p}];const y=cf[cf.length-1];return[y?{k:'opin',p:-1,pair:[y.a,y.b]}:{k:'opin',p:-1}]}
+const tgtOf=(c,cl)=>cl.k=='loc'?cl.w:cl.k=='see'||cl.k=='opin'?cl.p:cl.k=='coat'&&!cl.amb&&(S[c].role=='traitor'||lvl<=2)?cl.p:-1;
+const okClaim=(c,cl,P)=>S[P].role!='traitor'&&(cl.k=='loc'||cl.k=='see')&&S[P].room==cl.room&&S[P].with==c;
+const lastAbout=(r,i)=>[...S[r].claims].reverse().find(cl=>tgtOf(r,cl)==i);
+function addCf(a,b,cl){const k=Math.min(a,b)+'-'+Math.max(a,b);if(cfk[k])return;cfk[k]=1;cf.push({a,b});pend.push(()=>{log('c',fmt(t('cfx'),{a:nm(S[a]),b:nm(S[b]),c:sent(cl).replace(/\.$/,'')}),0,1);toast('⚠️ '+nm(S[a])+' ↔ '+nm(S[b]))})}
+const flush=()=>pend.splice(0).forEach(f=>f());
+function process(c,cl,out){const P=tgtOf(c,cl);if(P<0||P==c)return;
+ if(cl.k=='opin'){irr(P,10,'acc',nm(S[c]));out.push({i:P,core:T2(`Me? I was ${locTxt(P)}! You’re wrong.`,`Я? Я был(а) ${locTxt(P)}! Вы ошибаетесь.`)});return}
+ if(okClaim(c,cl,P)){irr(c,-4,'sup',nm(S[P]));out.push({i:P,core:cl.k=='loc'?T2(`Yes, I was with ${nm(S[c])}.`,`Да, я был(а) с ${NI(c)}.`):T2(`Yes, ${nm(S[c])} was with me.`,`Да, ${nm(S[c])} был(а) со мной.`)});return}
+ out.push({i:P,core:cl.k=='coat'?T2(`That wasn’t me! I was ${locTxt(P)}.`,`Это был(а) не я! Я был(а) ${locTxt(P)}.`):T2(`That’s not true! I was ${locTxt(P)}.`,`Неправда! Я был(а) ${locTxt(P)}.`)});
+ addCf(c,P,cl);irr(c,10,'den',nm(S[P]));irr(P,6,'named',nm(S[c]))}
+function cand(){const sl=S.findIndex(s=>s.slip);if(sl>=0)return[sl];if(!cf.length)return null;let c=S.map((_,k)=>k);cf.forEach(x=>c=c.filter(k=>k==x.a||k==x.b));return c}
+// ----- voice -----
+function dress(i,core,pre){const s=S[i],k=irrK(s),x=(i*7+round*3+s.hist.length)%3;return(pre&&k<2?PRE[lang][s.pers][x]:'')+core+SUF[lang][k][x]}
+async function ai(p){if(!samp)return null;try{return await samp.json('You restyle short game dialogue lines. Reply with ONLY valid JSON, no markdown.\n'+p)}catch(e){if(e&&e.code=='not_granted'){samp=null;offline=true}return null}}
+async function voice(items){const base=items.map(x=>dress(x.i,x.core,x.pre));if(!samp)return base;const keep=items.map(x=>ALL.filter(k=>x.core.includes(k)));
+ const r=await ai(`Rewrite each numbered line as that suspect would say it (same language, matching personality and irritation). Keep every fact identical and keep the listed words exactly; add no new facts, names or places; max 2 short sentences.\n${items.map((x,n)=>`${n}. [${S[x.i].pers}, ${irrLbl(S[x.i])}] "${base[n]}" keep: ${keep[n].join(', ')||'-'}`).join('\n')}\nReturn a JSON array of ${items.length} strings.`);
+ return base.map((b,n)=>{const o=Array.isArray(r)&&typeof r[n]=='string'?r[n].trim():'';return o&&o.length<b.length*2+40&&keep[n].every(k=>o.includes(k))&&!ALL.some(k=>o.includes(k)&&!b.includes(k))?o:b})}
+function log(k,txt,key,bump){if(key){if(seen[key])return;seen[key]=1}logs.push({k,txt});if(bump){tens=Math.min(1,tens+.17);ui()}}
+function say(i,txt,core,delay){const s=S[i];log('s',nm(s)+': '+txt);s.hist.push(txt);if(core)s.last=core;const show=()=>{s.lab.firstChild.textContent=txt;s.lab.firstChild.hidden=false;s.talk=performance.now()/1e3+Math.min(5,txt.length/14)};if(delay>0)setTimeout(show,delay);else if(!(delay<0))show()}
+function clr(){S.forEach(s=>s.lab.firstChild.hidden=true)}
+async function busy(fn){bz=true;$('load').textContent=t('think');$('load').hidden=false;try{await fn()}finally{bz=false;$('load').hidden=true;ui()}}
+// ----- questions -----
+const refOf=i=>{const x=cf.find(x=>x.a==i||x.b==i);return x?(x.a==i?x.b:x.a):S[i].with>=0?S[i].with:S[i].ref};
+function qTxt(q,i){const s=S[i],ru=lang=='ru',r=refOf(i),inC=cf.some(x=>(x.a==i&&x.b==r)||(x.b==i&&x.a==r)),raw=(s.last||'').replace(/\s+/g,' '),qt=raw.slice(0,46)+(raw.length>46?'…':'');
+ if(q==0)return ru?`Ты был(а) ${locTxt(i)}. Кто это подтвердит?`:`You were ${locTxt(i)}. Who can confirm that?`;
+ if(q==1)return inC?(ru?`${nm(S[r])} тебя опровергает. Кто из вас лжёт?`:`${nm(S[r])} contradicts you. Who is lying?`):(ru?`Ты веришь ${ND(r)}?`:`Do you believe ${nm(S[r])}?`);
+ if(q==2)return round>1?(ru?'Кого ты видел(а) у хранилища?':'Who did you see near the vault?'):(ru?'Что ты видел(а) этим вечером?':'What did you see this evening?');
+ return qt?(ru?`Ты сказал(а): «${qt}». Почему мы должны верить?`:`You said “${qt}”. Why should we believe you?`):(ru?'Почему ты так напряжён(а)?':'Why are you so tense?')}
+function ui(){$('hud').textContent=`${t('lv')} ${lvl} · ${t('rd')} ${Math.max(round,1)}/3 · ${score} pts${offline?' '+t('off'):''}`;
+ const q=$('qbadge');q.textContent='❓ '+fmt(t('qleft'),{n:qLeft});q.className=qLeft<1?'z':qLeft==1?'w':'';
+ $('tf').style.width=tens*100+'%';$('bf').textContent=t('cf');$('bn').textContent=t('nb');$('bx').textContent=t('nx');$('bv').textContent=t('vt');$('lg').textContent=lang=='en'?'RU':'EN';
+ qb.forEach((b,i)=>{b.textContent=sel>=0&&S[sel]?qTxt(i,sel):t('q')[i]});
+ const m=$('meter'),w=$('wy');if(sel>=0&&S[sel]){const s=S[sel],v=Math.round(s.irr);m.hidden=false;$('mn').textContent=nm(s);$('mk').style.left=v+'%';$('ml').textContent=t('c'+irrK(s))+' '+v+'%';w.hidden=false;w.textContent=s.wh.length?s.wh.join('   '):'—'}else{m.hidden=true;w.hidden=true}
+ [...$('chips').children].forEach((b,i)=>b.classList.toggle('on',sel==i))}
+function buildBtns(){qb=t('q').map((q,i)=>{const b=h('button',q);b.onclick=()=>{buzz();if(bz)return toast(t('wait'));if(qLeft<1)return toast(t('noq'));if(sel>=0)return ask(i,sel);if(mode&&mode.q===i){setMode(null);return hint('')}setMode({q:i});toast(t('selfirst'));hint(t('pickQ'))};return b});$('qs').replaceChildren(...qb);$('chips').replaceChildren(...S.map((s,i)=>{const b=h('button',DOT[s.ci]+' '+nm(s));b.onclick=()=>pickS(i);return b}));ui()}
+function newLevel(){
+ const n=lvl>=3?5:4,ni=sh([0,1,2,3,4]).slice(0,n),ci=sh([0,1,2,3,4]).slice(0,n),rm=sh([0,1,2,3,4,5]),ps=sh(['nervous','arrogant','friendly','quiet','nervous']);
+ tr=Math.floor(Math.random()*n);S=ni.map((x,i)=>({ni:x,ci:ci[i],pers:ps[i],role:i==tr?'traitor':'innocent',room:6,with:-1,cl:null,claims:[],hist:[],irr:0,wh:[],last:'',lastCl:null,slip:false,ref:0}));
+ inn=S.map((s,i)=>i).filter(i=>i!=tr);const [a,b,c,d]=inn;S[a].room=S[b].room=rm[0];S[a].with=b;S[b].with=a;if(n==5){S[c].room=S[d].room=rm[1];S[c].with=d;S[d].with=c}else S[c].room=rm[1];
+ const used=inn.map(k=>S[k].room);free=[0,1,2,3,4,5].filter(r=>!used.includes(r));wit=inn[Math.floor(Math.random()*inn.length)];
+ S[tr].cl=lvl==1?{k:'loc',room:S[c].room,w:c}:lvl==3?{k:'loc',room:S[a].room,w:a}:{k:'loc',room:free[0],w:-1};
+ tgt=sh(inn.filter(k=>lvl==1?k!=c:lvl==3?k!=a:true));fr=tgt[tgt.length>1?1:0];dec=lvl>=3?sh(inn.filter(k=>k!=wit))[0]:-1;
+ S.forEach((s,i)=>{s.irr=BASE[s.pers]+(i==dec?15:0);const o=S.map((_,k)=>k).filter(k=>k!=i);s.ref=o[Math.floor(Math.random()*o.length)]});
+ round=0;tens=0;logs=[];seen={};cf=[];cfk={};pend=[];slipped=false;tcnt=0;sel=-1;setMode(null);build();buildBtns()}
+async function stmts(){
+ log('s',fmt(t('rh'),{r:round}));const items=[],out=[];
+ S.forEach((s,i)=>{const cls=round==1?[locOf(i)]:round==2?seeOf(i):opinOf(i);cls.forEach(cl=>{s.claims.push(cl);process(i,cl,out)});s.lastCl=cls[0];items.push({i,core:cls.map(sent).join(' '),pre:1})});
+ const n0=items.length;out.forEach(o=>items.push({i:o.i,core:o.core,pre:0}));const tx=await voice(items);
+ items.forEach((it,k)=>say(it.i,tx[k],k<n0?it.core:null,k<n0?0:k-n0<3?3600+(k-n0)*2300:-1));flush()}
+async function startRound(){round++;qLeft=3;setMode(null);sel=-1;clr();hint('');if(round>1)S.forEach((s,i)=>irr(i,-8,'cool'));ui();toast(fmt(t('rstart'),{r:round,n:3}));await busy(stmts);hint(round<3?t('hint1'):t('pickV'))}
+async function ask(q,i){setMode(null);sel=i;qLeft--;const s=S[i],T=s.role=='traitor',qt=qTxt(q,i),out=[];let cls=[],core='';
+ irr(i,[3,4,4,8][q],q==3?'chal':'qst');ui();clr();log('s','❓ '+nm(s)+': '+qt);
+ if(q==0||q==3){if(T&&lvl==1&&!slipped&&round>1){slipped=true;const old=sent(s.cl);s.cl={k:'loc',room:free[0],w:-1};s.slip=true;log('k',fmt(t('slip'),{a:nm(s),b:old.replace(/\.$/,''),c:sent(s.cl).replace(/\.$/,'')}),0,1);tens=Math.min(1,tens+.3)}
+  cls=[q==0?locOf(i):(s.lastCl||locOf(i))];core=(q==3?T2('I stand by it. ','Я стою на своём. '):'')+sent(cls[0]);if(q==0)core+=cls[0].w>=0?T2(` ${nm(S[cls[0].w])} can confirm it.`,` ${NI(cls[0].w)} это подтвердит.`).replace(/^ (.)/,' $1'):T2(' Nobody — I was alone.',' Никто — я был(а) один.')}
+ else if(q==2){cls=seeOf(i,1);core=cls.map(sent).join(' ')}
+ else{const r=refOf(i),f=lastAbout(r,i),x=cf.find(x=>x.a==r||x.b==r);
+  if(T){core=T2(`I don’t trust ${nm(S[r])}.`,`Я не доверяю ${ND(r)}.`);irr(r,10,'acc',nm(s));out.push({i:r,core:T2(`Me? I was ${locTxt(r)}! I told the truth.`,`Я? Я был(а) ${locTxt(r)}! Я сказал(а) правду.`)})}
+  else if(i==dec)core=T2('I’d rather not say.','Предпочту промолчать.');
+  else if(r==s.with){core=T2(`${nm(S[r])} was with me, so I trust them.`,`${nm(S[r])} был(а) со мной, так что я доверяю.`);irr(r,-5,'sup',nm(s));out.push({i:r,core:T2('Thank you.','Спасибо.')})}
+  else if(f)core=f.k=='opin'?T2(`${nm(S[r])} suspects me, but I’m innocent.`,`${nm(S[r])} подозревает меня, но я невиновен(на).`):okClaim(r,f,i)?T2(`What ${nm(S[r])} says about me is true.`,`То, что ${nm(S[r])} говорит обо мне, правда.`):T2(`${nm(S[r])} is lying about me!`,`${nm(S[r])} лжёт обо мне!`);
+  else if(x){const o=x.a==r?x.b:x.a;core=T2(`${nm(S[r])} and ${nm(S[o])} contradict each other. One of them is lying; I can’t tell who.`,`${nm(S[r])} и ${nm(S[o])} противоречат друг другу. Кто-то лжёт, но я не знаю кто.`)}
+  else core=T2(`I can’t judge ${nm(S[r])}; I wasn’t there.`,`Не мне судить ${NA(r)}: меня там не было.`)}
+ cls.forEach(cl=>{s.claims.push(cl);process(i,cl,out)});if(cls[0])s.lastCl=cls[0];
+ const items=[{i,core,pre:q!=1},...out.map(o=>({i:o.i,core:o.core,pre:0}))];
+ await busy(async()=>{const tx=await voice(items);items.forEach((it,k)=>say(it.i,tx[k],k?null:it.core));flush()});
+ hint(qLeft?t('hint1'):round<3?t('nx'):t('pickV'));toast(fmt(t('qleft'),{n:qLeft}))}
+async function confront(a,b){setMode(null);qLeft--;irr(a,8,'conf');irr(b,8,'conf');ui();clr();
+ const x=cf.find(x=>(x.a==a&&x.b==b)||(x.a==b&&x.b==a));let items;
+ if(x){const c=x.a,d=x.b,cl=lastAbout(c,d)||locOf(c);items=[{i:c,core:T2('I stand by it. ','Я стою на своём. ')+sent(cl),pre:0},{i:d,core:T2(`That’s not true! I was ${locTxt(d)}.`,`Неправда! Я был(а) ${locTxt(d)}.`),pre:0}]}
+ else items=[a,b].map(k=>({i:k,core:T2(`I have nothing against ${nm(S[k==a?b:a])}. I was ${locTxt(k)}.`,`Я ничего не имею против ${NG(k==a?b:a)}. Я был(а) ${locTxt(k)}.`),pre:0}));
+ await busy(async()=>{const tx=await voice(items);items.forEach((it,k)=>say(it.i,tx[k],it.core))});
+ hint(qLeft?t('hint1'):round<3?t('nx'):t('pickV'));toast(fmt(t('qleft'),{n:qLeft}))}
+function setMode(m){mode=m;pick=[];qb.forEach((b,i)=>b.classList.toggle('on',!!m&&m.q===i));$('bf').classList.toggle('on',!!(m&&m.f))}
+let tt;function toast(m){const e=$('toast');e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2400)}
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
+function pickS(i){if(!$('ov').hidden||!S.length)return;buzz();if(bz)return toast(t('wait'));
+ if(mode&&mode.q!=null)return ask(mode.q,i);
+ if(mode&&mode.f){if(pick.includes(i))return;pick.push(i);if(pick.length==2)return confront(pick[0],pick[1]);return toast(nm(S[i])+' + ?')}
+ sel=i;tyaw=Math.atan2(-S[i].o.g.position.x,-(S[i].o.g.position.z-2));hint(t('sel')+nm(S[i]));toast(t('sel')+nm(S[i]));ui()}
+$('bf').onclick=()=>{buzz();if(!S.length)return;if(bz)return toast(t('wait'));if(qLeft<1)return toast(t('noq'));setMode({f:1});toast(t('cfm'));hint(t('pickF'))};
+$('bx').onclick=()=>{buzz();if(!S.length)return;if(bz)return toast(t('wait'));if(round>=3)return toast(t('lastr'));startRound()};
+$('bv').onclick=()=>{buzz();if(!S.length)return;if(bz)return toast(t('wait'));if(round<3)return toast(t('novote'));if(sel<0)return toast(t('pickV'));vote(sel)};
+$('bn').onclick=()=>{buzz();const nb=$('nb');if(!nb.hidden){nb.hidden=true;return}const c=lvl<=2?cand():null;nb.replaceChildren(h('h3',t('nbt')),h('div',t('rule')),...(c&&c.length?[h('div','🔎 '+t('cand')+': '+c.map(k=>DOT[S[k].ci]+' '+nm(S[k])).join(', '))]:[]),...logs.map(l=>{const d=h('div',l.txt);d.className=l.k;return d}));nb.hidden=false;nb.scrollTop=1e5};
+$('lg').onclick=()=>{buzz();lang=lang=='en'?'ru':'en';buildBtns();if(!$('ov').hidden)scr()};
+$('bh').onclick=()=>{buzz();S.length?help():title()};
+function vote(i){const ok=i==tr;if(ok)score+=100*lvl;const ov=$('ov'),end=ok&&lvl==4,b=h('button',ok?(end?t('again'):t('nl')):t('rt'));b.className='go';
+ b.onclick=()=>{if(end){lvl=1;score=0}else if(ok)lvl++;begin()};
+ ov.replaceChildren(h('h2',t(ok?'win':'lose')),h('p',t('was')+nm(S[tr])+' '+dot(tr)),...S.map(s=>{const d=h('div',`${DOT[s.ci]} ${nm(s)} — ${t(s.role)} — ${t('ex')}${RP[lang][s.room]}`);if(s.role=='traitor')d.style.fontWeight=700;return d}),h('p',(end?t('fin'):'')+t('sc')+': '+score),b);ov.hidden=false;$('nb').hidden=true;hint('')}
+function begin(){$('ov').hidden=true;newLevel();startRound()}
+let scr=title;
+function howList(){const ol=h('ol');t('how').forEach(x=>ol.append(h('li',x)));return ol}
+function title(){scr=title;const b=h('button',t('play'));b.className='go';b.onclick=async()=>{buzz();b.disabled=true;try{if(window.claude&&claude.use)samp=await claude.use('sample')}catch(e){samp=null}offline=!samp;begin()};$('ov').replaceChildren(h('h1','🕵️ '+t('title')),h('p',t('sub')),h('h3',t('hw')),howList(),b);$('ov').hidden=false}
+function help(){scr=help;const b=h('button',t('cl'));b.className='go';b.onclick=()=>{buzz();$('ov').hidden=true};$('ov').replaceChildren(h('h2',t('hw')),howList(),b);$('ov').hidden=false}
+buildBtns();title();
+</script></body></html>
